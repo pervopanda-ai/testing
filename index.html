@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>✨ Чек-лист уборки</title>
+
+    <!-- Подключаем шрифты и иконки -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+
+    <!-- Библиотека для PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+    <style>
+        /* ===== ВСЕ СТИЛИ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            padding: 20px 16px 40px;
+            color: #1c1c1e;
+            background: #f2f6fe;
+            overflow-x: hidden;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(0, 122, 255, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 60%, rgba(52, 199, 89, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 20% 80%, rgba(255, 149, 0, 0.05) 0%, transparent 40%);
+            animation: gradientShift 20s ease-in-out infinite alternate;
+            z-index: -1;
+        }
+        @keyframes gradientShift {
+            0% { transform: rotate(0deg) scale(1); }
+            100% { transform: rotate(5deg) scale(1.1); }
+        }
+        .app-container {
+            max-width: 560px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border-radius: 32px;
+            padding: 22px 20px;
+            margin-bottom: 22px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: cardAppear 0.6s ease both;
+        }
+        .card:hover {
+            transform: translateY(-4px) scale(1.003);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.06), 0 8px 20px rgba(0, 0, 0, 0.02);
+        }
+        @keyframes cardAppear {
+            0% { opacity: 0; transform: translateY(30px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.04);
+        }
+        .card-header h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            letter-spacing: -0.4px;
+        }
+        .zone-icon-wrapper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 16px;
+            color: white;
+            font-size: 1.3rem;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+        }
+        .card:hover .zone-icon-wrapper {
+            transform: scale(1.05) rotate(-2deg);
+        }
+        .card[data-zone-color="kitchen"] .zone-icon-wrapper { background: linear-gradient(135deg, #f97316, #ea580c); }
+        .card[data-zone-color="bedroom"] .zone-icon-wrapper { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .card[data-zone-color="bathroom"] .zone-icon-wrapper { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .card[data-zone-color="hallway"] .zone-icon-wrapper { background: linear-gradient(135deg, #10b981, #059669); }
+        .card[data-zone-color="default"] .zone-icon-wrapper { background: linear-gradient(135deg, #6b7280, #4b5563); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 24px;
+            border-radius: 60px;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            background: #007aff;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 20px rgba(0, 122, 255, 0.25);
+            touch-action: manipulation;
+            letter-spacing: -0.2px;
+        }
+        .btn:active {
+            transform: scale(0.92);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(4px);
+            color: #1c1c1e;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.9);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #34c759, #28a745);
+            box-shadow: 0 6px 20px rgba(52, 199, 89, 0.35);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3b30, #dc3545);
+            box-shadow: 0 6px 20px rgba(255, 59, 48, 0.3);
+        }
+        .btn-sm {
+            padding: 6px 16px;
+            font-size: 0.8rem;
+        }
+        .btn-icon {
+            background: transparent;
+            box-shadow: none;
+            padding: 6px 10px;
+            color: #8e8e93;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            transition: all 0.2s;
+        }
+        .btn-icon:hover {
+            background: rgba(0, 0, 0, 0.04);
+            color: #007aff;
+        }
+        .btn-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(52, 199, 89, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+        }
+
+        input[type="text"], input[type="date"], input[type="time"] {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 30px;
+            border: 1.5px solid rgba(0, 0, 0, 0.04);
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(4px);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+            color: #1c1c1e;
+        }
+        input:focus {
+            border-color: #007aff;
+            background: white;
+            box-shadow: 0 0 0 6px rgba(0, 122, 255, 0.08);
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 8px;
+            border-radius: 16px;
+            margin-bottom: 2px;
+            transition: background 0.2s, transform 0.2s;
+            gap: 14px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.02);
+        }
+        .task-item:hover {
+            background: rgba(0, 122, 255, 0.03);
+            transform: translateX(4px);
+        }
+        .task-item:last-child {
+            border-bottom: none;
+        }
+        .task-item input[type="checkbox"] {
+            display: none;
+        }
+        .task-item .custom-checkbox {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #d1d5db;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .task-item .custom-checkbox i {
+            font-size: 14px;
+            color: white;
+            opacity: 0;
+            transform: scale(0.3);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .task-item input[type="checkbox"]:checked + .custom-checkbox {
+            background: #007aff;
+            border-color: #007aff;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+            transform: scale(1.05);
+        }
+        .task-item input[type="checkbox"]:checked + .custom-checkbox i {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .task-item .task-text {
+            flex: 1;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1c1c1e;
+            transition: all 0.3s;
+            word-break: break-word;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .task-item .task-text .task-emoji {
+            font-size: 1.2rem;
+            width: 28px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .task-item .task-text.done {
+            text-decoration: line-through;
+            color: #a0a0a5;
+            opacity: 0.6;
+        }
+        .task-item .task-actions {
+            display: flex;
+            gap: 2px;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        .task-item:hover .task-actions {
+            opacity: 1;
+        }
+
+        .add-task-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .add-task-row input {
+            flex: 1;
+            padding: 12px 18px;
+            border-radius: 40px;
+            border: 1.5px solid rgba(0, 0, 0, 0.04);
+            background: rgba(255, 255, 255, 0.5);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .add-task-row input:focus {
+            border-color: #007aff;
+            background: white;
+            box-shadow: 0 0 0 6px rgba(0, 122, 255, 0.06);
+        }
+        .add-task-row button {
+            padding: 12px 22px;
+            border-radius: 40px;
+            border: none;
+            background: #007aff;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 14px rgba(0, 122, 255, 0.2);
+        }
+        .add-task-row button:active {
+            transform: scale(0.92);
+        }
+
+        .progress-wrapper {
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #007aff, #34c759);
+            border-radius: 20px;
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 12px rgba(0, 122, 255, 0.3);
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #6c6c70;
+            margin-top: 6px;
+        }
+
+        .total-box {
+            background: linear-gradient(135deg, #e8f2ff, #d4e4ff);
+            border-radius: 24px;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1c1c1e;
+            border: 1px solid rgba(0, 122, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+            transition: all 0.3s;
+        }
+        .total-box span:last-child {
+            color: #007aff;
+            font-size: 1.8rem;
+            background: rgba(255,255,255,0.5);
+            padding: 4px 20px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            transition: all 0.3s;
+        }
+        .total-box .coin-icon {
+            font-size: 1.6rem;
+            margin-right: 8px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+        .tabs button {
+            flex: 1;
+            padding: 14px 0;
+            border: none;
+            border-radius: 60px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #6c6c70;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .tabs button i {
+            font-size: 1.1rem;
+        }
+        .tabs button.active {
+            background: #007aff;
+            color: white;
+            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.35);
+            border-color: transparent;
+            transform: scale(1.02);
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            border-left: 5px solid #007aff;
+            transition: all 0.3s;
+        }
+        .history-item:hover {
+            transform: translateX(6px);
+            background: rgba(255, 255, 255, 0.7);
+        }
+        .history-item .h-date {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .history-item .h-sum {
+            color: #007aff;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        .history-item .h-detail {
+            font-size: 0.85rem;
+            color: #6c6c70;
+            margin-top: 6px;
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+        .stat-grid .stat-cell {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 16px 4px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: transform 0.3s;
+        }
+        .stat-grid .stat-cell:hover {
+            transform: translateY(-4px);
+        }
+        .stat-grid .stat-cell .num {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #1c1c1e;
+        }
+        .stat-grid .stat-cell .label {
+            font-size: 0.75rem;
+            color: #8e8e93;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+        .stat-grid .stat-cell .stat-icon {
+            font-size: 1.6rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .task-item-enter {
+            animation: slideIn 0.3s ease both;
+        }
+        @keyframes slideIn {
+            0% { opacity: 0; transform: translateX(-20px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        .empty-state {
+            text-align: center;
+            padding: 30px 0;
+            color: #8e8e93;
+            font-size: 0.95rem;
+        }
+        .empty-state i {
+            font-size: 3rem;
+            color: #c6c8cc;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        @media (max-width: 480px) {
+            .card { padding: 18px 16px; }
+            .total-box { font-size: 1.2rem; padding: 16px 18px; }
+            .total-box span:last-child { font-size: 1.4rem; padding: 2px 14px; }
+            .task-item { padding: 10px 6px; }
+            .tabs button { font-size: 0.9rem; padding: 12px 0; }
+            .stat-grid .stat-cell .num { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- Вкладки -->
+        <div class="tabs">
+            <button class="active" data-tab="tab-checklist"><i class="fas fa-list-check"></i> Уборка</button>
+            <button data-tab="tab-history"><i class="fas fa-clock-rotate-left"></i> История</button>
+        </div>
+
+        <!-- ===== ВКЛАДКА ЧЕК-ЛИСТ ===== -->
+        <div id="tab-checklist" class="tab-content active">
+            <div class="card">
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <input type="date" id="cleaningDate" style="flex:2;">
+                    <input type="time" id="cleaningTime" style="flex:1;">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap;">
+                    <input type="text" id="clientName" placeholder="👤 Имя клиента (опционально)" style="flex:2;">
+                    <button class="btn btn-secondary btn-sm" id="newCleanBtn" style="flex:0 0 auto;"><i class="fas fa-rotate-right"></i> Новая</button>
+                </div>
+                <div class="progress-wrapper">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill" style="width:0%;"></div>
+                    </div>
+                    <div class="progress-label">
+                        <span id="progressText">0% выполнено</span>
+                        <span id="progressCount">0 / 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="zonesContainer"></div>
+
+            <div class="card">
+                <div class="total-box">
+                    <span><span class="coin-icon">🪙</span> Заработано:</span>
+                    <span id="totalEarned">0 ₽</span>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap;">
+                    <button class="btn btn-success btn-pulse" id="pdfBtn" style="flex:1;"><i class="fas fa-file-pdf"></i> PDF + Сохранить</button>
+                    <button class="btn btn-secondary" id="resetChecklistBtn" style="flex:1;"><i class="fas fa-undo-alt"></i> Сбросить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ВКЛАДКА ИСТОРИЯ ===== -->
+        <div id="tab-history" class="tab-content">
+            <div class="card">
+                <h2 style="font-size:1.3rem; margin-bottom:16px; display:flex; align-items:center; gap:10px;"><span style="font-size:1.8rem;">📊</span> Статистика</h2>
+                <div class="stat-grid" id="statGrid">
+                    <div class="stat-cell"><span class="stat-icon">🧹</span><div class="num" id="statCount">0</div><div class="label">Уборок</div></div>
+                    <div class="stat-cell"><span class="stat-icon">💰</span><div class="num" id="statTotal">0 ₽</div><div class="label">Всего</div></div>
+                    <div class="stat-cell"><span class="stat-icon">📈</span><div class="num" id="statAvg">0 ₽</div><div class="label">Средняя</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="font-size:1.3rem; display:flex; align-items:center; gap:8px;"><span style="font-size:1.6rem;">📋</span> Архив</h2>
+                    <button class="btn btn-danger btn-sm" id="clearHistoryBtn"><i class="fas fa-trash-can"></i> Очистить</button>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ===== ВЕСЬ JS-КОД =====
+        (function() {
+            'use strict';
+
+            // ЭМОДЗИ ДЛЯ ЗАДАЧ
+            const TASK_EMOJI_MAP = {
+                'холодильник': '🧊',
+                'микроволновка': '📡',
+                'стол': '🪑',
+                'чайная': '🍵',
+                'чай': '🍵',
+                'сахар': '🍬',
+                'конфеты': '🍬',
+                'раковина': '🚰',
+                'губка': '🧽',
+                'тряпка': '🧹',
+                'средство для посуды': '🧴',
+                'посуда': '🍽️',
+                'приборы': '🍴',
+                'полотенце': '🧣',
+                'пол': '🧹',
+                'чайник': '🫖',
+                'фильтр': '💧',
+                'пыль': '🌫️',
+                'подоконник': '🪟',
+                'поверхности': '✨',
+                'слив': '🚿',
+                'фартук': '👕',
+                'постельное белье': '🛏️',
+                'кровать': '🛌',
+                'полотенца': '🧣',
+                'комплект': '🛏️',
+                'диван': '🛋️',
+                'крошек': '🧹',
+                'тумба': '🗄️',
+                'шторы': '🪟',
+                'мусорное ведро': '🗑️',
+                'пакет': '🛍️',
+                'зеркало': '🪞',
+                'ванна': '🛁',
+                'шампунь': '🧴',
+                'гель': '🧴',
+                'мыло': '🧼',
+                'туалетная бумага': '🧻',
+                'стиральный порошок': '🧺',
+                'зубные щетки': '🪥',
+                'краны': '🚿',
+                'стойка': '💨',
+                'фен': '💨',
+                'штора': '🚿',
+                'коридор': '🚪'
+            };
+
+            function getEmojiForTask(task) {
+                const lower = task.toLowerCase();
+                for (const [key, emoji] of Object.entries(TASK_EMOJI_MAP)) {
+                    if (lower.includes(key)) return emoji;
+                }
+                return '✅';
+            }
+
+            const DEFAULT_ZONES = {
+                'Кухня': [
+                    'Холодильник пустой', 'Холодильник чистый', 'Микроволновка чистая',
+                    'Стол чистый', 'Чайная зона заполнена: чай, сахар, конфеты',
+                    'Раковина чистая', 'Новая губка', 'Новая тряпка', 'Средство для посуды есть',
+                    'Посуда разложена аккуратно', 'Приборы разложены аккуратно',
+                    'Кухонное полотенце есть', 'Пол чистый', 'Чайник чистый', 'Фильтр чистый',
+                    'Пыль на подоконнике протерта', 'Поверхности столов чистые', 'Слив чистый', 'Фартук чистый'
+                ],
+                'Комната': [
+                    'Постельное белье на кровати заменено', 'Кровать застелена', 'Полотенца разложены',
+                    'Второй комплект застелен', 'Диван чистый без крошек', 'Пыль на подоконниках протерта',
+                    'Пыль на столе протерта', 'Пыль на тумбе протерта', 'Шторы поправила', 'Пол чистый',
+                    'Мусорное ведро с новым пакетом'
+                ],
+                'Ванная': [
+                    'Зеркало вымыто', 'Ванна вымыта', 'Шампунь, гель, мыло залито',
+                    'Туалетная бумага есть', 'Стиральный порошок есть', 'Зубные щетки есть',
+                    'Краны помыты и блестят', 'Стойка с феном протерта от пыли', 'Пол чистый', 'Шторка висит красиво'
+                ],
+                'Коридор': [
+                    'Зеркало вымыто', 'Пыль протерта', 'Полы чистые'
+                ]
+            };
+
+            const TASK_PRICE = 10;
+            let state = {
+                zones: {}, completed: {}, date: '', time: '', client: '', history: []
+            };
+
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem('cleaningAppState');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (!parsed.zones || Object.keys(parsed.zones).length === 0) {
+                            parsed.zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+                        }
+                        if (!parsed.completed) parsed.completed = {};
+                        for (const zone of Object.keys(parsed.zones)) {
+                            if (!parsed.completed[zone]) parsed.completed[zone] = {};
+                            for (const task of parsed.zones[zone]) {
+                                if (parsed.completed[zone][task] === undefined) parsed.completed[zone][task] = false;
+                            }
+                        }
+                        state = parsed;
+                        if (!Array.isArray(state.history)) state.history = [];
+                        return;
+                    }
+                } catch(e) {}
+                state.zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+                state.completed = {};
+                for (const zone of Object.keys(state.zones)) {
+                    state.completed[zone] = {};
+                    for (const task of state.zones[zone]) {
+                        state.completed[zone][task] = false;
+                    }
+                }
+                state.date = '';
+                state.time = '';
+                state.client = '';
+                state.history = [];
+            }
+
+            function saveState() {
+                localStorage.setItem('cleaningAppState', JSON.stringify(state));
+            }
+
+            function render() {
+                renderZones();
+                updateTotalAndProgress();
+                renderHistory();
+                renderStats();
+                document.getElementById('cleaningDate').value = state.date || '';
+                document.getElementById('cleaningTime').value = state.time || '';
+                document.getElementById('clientName').value = state.client || '';
+                attachAddZoneListener();
+            }
+
+            function renderZones() {
+                const container = document.getElementById('zonesContainer');
+                container.innerHTML = '';
+                const zoneNames = Object.keys(state.zones);
+                const colorMap = { 'Кухня':'kitchen','Комната':'bedroom','Ванная':'bathroom','Коридор':'hallway' };
+                for (const zone of zoneNames) {
+                    const tasks = state.zones[zone] || [];
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.dataset.zoneColor = colorMap[zone] || 'default';
+                    const header = document.createElement('div');
+                    header.className = 'card-header';
+                    const icon = getZoneIcon(zone);
+                    header.innerHTML = `
+                        <h2>
+                            <span class="zone-icon-wrapper"><i class="fas fa-${icon}"></i></span>
+                            ${zone}
+                        </h2>
+                        <div>
+                            <button class="btn btn-secondary btn-sm add-zone-task" data-zone="${zone}"><i class="fas fa-plus"></i></button>
+                            <button class="btn btn-danger btn-sm delete-zone" data-zone="${zone}"><i class="fas fa-trash-can"></i></button>
+                        </div>
+                    `;
+                    card.appendChild(header);
+                    const list = document.createElement('div');
+                    list.className = 'task-list';
+                    for (const task of tasks) {
+                        const checked = state.completed[zone] && state.completed[zone][task] ? true : false;
+                        const emoji = getEmojiForTask(task);
+                        const item = document.createElement('div');
+                        item.className = 'task-item task-item-enter';
+                        const id = 'cb_' + zone + '_' + task.replace(/\s/g, '_');
+                        item.innerHTML = `
+                            <input type="checkbox" class="task-checkbox" id="${id}" data-zone="${zone}" data-task="${task.replace(/"/g, '&quot;')}" ${checked ? 'checked' : ''}>
+                            <label for="${id}" class="custom-checkbox"><i class="fas fa-check"></i></label>
+                            <span class="task-text ${checked ? 'done' : ''}"><span class="task-emoji">${emoji}</span>${task}</span>
+                            <div class="task-actions">
+                                <button class="btn btn-icon btn-sm delete-task" data-zone="${zone}" data-task="${task.replace(/"/g, '&quot;')}"><i class="fas fa-xmark"></i></button>
+                            </div>
+                        `;
+                        list.appendChild(item);
+                    }
+                    card.appendChild(list);
+                    const addRow = document.createElement('div');
+                    addRow.className = 'add-task-row';
+                    addRow.innerHTML = `
+                        <input type="text" placeholder="➕ Новая задача..." class="new-task-input" data-zone="${zone}">
+                        <button class="btn add-task-btn" data-zone="${zone}"><i class="fas fa-plus"></i></button>
+                    `;
+                    card.appendChild(addRow);
+                    container.appendChild(card);
+                }
+                const addZoneDiv = document.createElement('div');
+                addZoneDiv.className = 'card';
+                addZoneDiv.style.textAlign = 'center';
+                addZoneDiv.innerHTML = `<button id="addZoneBtn" style="background:transparent; border:2px dashed #c6c8cc; padding:16px; width:100%; border-radius:40px; font-weight:600; color:#6c6c70; cursor:pointer; transition:0.3s;"><i class="fas fa-plus-circle"></i> Добавить зону</button>`;
+                container.appendChild(addZoneDiv);
+            }
+
+            function getZoneIcon(zone) {
+                const map = { 'Кухня':'utensils','Комната':'bed','Ванная':'bath','Коридор':'door-open' };
+                return map[zone] || 'house';
+            }
+
+            function updateTotalAndProgress() {
+                let total = 0;
+                let doneCount = 0;
+                let totalCount = 0;
+                for (const zone of Object.keys(state.zones)) {
+                    for (const task of state.zones[zone]) {
+                        totalCount++;
+                        if (state.completed[zone] && state.completed[zone][task]) {
+                            total += TASK_PRICE;
+                            doneCount++;
+                        }
+                    }
+                }
+                document.getElementById('totalEarned').textContent = total + ' ₽';
+                const percent = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+                document.getElementById('progressFill').style.width = percent + '%';
+                document.getElementById('progressText').textContent = percent + '% выполнено';
+                document.getElementById('progressCount').textContent = doneCount + ' / ' + totalCount;
+                return { total, doneCount, totalCount };
+            }
+
+            function renderHistory() {
+                const container = document.getElementById('historyList');
+                if (!state.history || state.history.length === 0) {
+                    container.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i> История пока пуста</div>`;
+                    return;
+                }
+                const items = state.history.slice(-20).reverse();
+                container.innerHTML = items.map((item) => {
+                    const dateStr = item.date || 'дата не указана';
+                    const timeStr = item.time || '';
+                    const clientStr = item.client ? `, клиент: ${item.client}` : '';
+                    const total = item.total || 0;
+                    let detail = '';
+                    if (item.tasks) {
+                        let doneCount = 0, totalCount = 0;
+                        for (const zone of Object.keys(item.tasks)) {
+                            for (const task of Object.keys(item.tasks[zone])) {
+                                totalCount++;
+                                if (item.tasks[zone][task]) doneCount++;
+                            }
+                        }
+                        detail = `✅ Выполнено ${doneCount} из ${totalCount} задач`;
+                    }
+                    return `
+                        <div class="history-item">
+                            <div style="display:flex; justify-content:space-between;">
+                                <span class="h-date"><i class="far fa-calendar-alt"></i> ${dateStr} ${timeStr} ${clientStr}</span>
+                                <span class="h-sum">${total} ₽</span>
+                            </div>
+                            <div class="h-detail">${detail}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderStats() {
+                const history = state.history || [];
+                const count = history.length;
+                let totalSum = 0;
+                for (const h of history) totalSum += (h.total || 0);
+                const avg = count > 0 ? Math.round(totalSum / count) : 0;
+                document.getElementById('statCount').textContent = count;
+                document.getElementById('statTotal').textContent = totalSum + ' ₽';
+                document.getElementById('statAvg').textContent = avg + ' ₽';
+            }
+
+            function attachAddZoneListener() {
+                const btn = document.getElementById('addZoneBtn');
+                if (btn) {
+                    btn.removeEventListener('click', addZoneHandler);
+                    btn.addEventListener('click', addZoneHandler);
+                }
+            }
+
+            function addZoneHandler() {
+                const zoneName = prompt('Введите название новой зоны:');
+                if (zoneName && zoneName.trim()) {
+                    const name = zoneName.trim();
+                    if (state.zones[name]) {
+                        alert('Такая зона уже существует');
+                        return;
+                    }
+                    state.zones[name] = [];
+                    state.completed[name] = {};
+                    saveState();
+                    render();
+                }
+            }
+
+            function setupEventListeners() {
+                const container = document.getElementById('zonesContainer');
+
+                container.addEventListener('change', function(e) {
+                    if (e.target.classList.contains('task-checkbox')) {
+                        const zone = e.target.dataset.zone;
+                        const task = e.target.dataset.task;
+                        if (zone && task) {
+                            state.completed[zone][task] = e.target.checked;
+                            const taskText = e.target.closest('.task-item').querySelector('.task-text');
+                            if (taskText) taskText.classList.toggle('done', e.target.checked);
+                            saveState();
+                            updateTotalAndProgress();
+                        }
+                    }
+                });
+
+                container.addEventListener('click', function(e) {
+                    const delBtn = e.target.closest('.delete-task');
+                    if (delBtn) {
+                        const zone = delBtn.dataset.zone;
+                        const task = delBtn.dataset.task;
+                        if (zone && task) {
+                            const taskIndex = state.zones[zone].indexOf(task);
+                            if (taskIndex !== -1) {
+                                state.zones[zone].splice(taskIndex, 1);
+                                delete state.completed[zone][task];
+                                saveState();
+                                render();
+                            }
+                        }
+                        e.preventDefault();
+                        return;
+                    }
+                    const delZone = e.target.closest('.delete-zone');
+                    if (delZone) {
+                        const zone = delZone.dataset.zone;
+                        if (zone && confirm(`Удалить зону "${zone}" и все задачи?`)) {
+                            delete state.zones[zone];
+                            delete state.completed[zone];
+                            saveState();
+                            render();
+                        }
+                        e.preventDefault();
+                        return;
+                    }
+                    const addBtn = e.target.closest('.add-task-btn');
+                    if (addBtn) {
+                        const zone = addBtn.dataset.zone;
+                        const input = addBtn.parentElement.querySelector('.new-task-input');
+                        if (input && zone) {
+                            const newTask = input.value.trim();
+                            if (newTask) {
+                                if (!state.zones[zone]) state.zones[zone] = [];
+                                state.zones[zone].push(newTask);
+                                if (!state.completed[zone]) state.completed[zone] = {};
+                                state.completed[zone][newTask] = false;
+                                saveState();
+                                render();
+                            } else alert('Введите название задачи');
+                        }
+                        e.preventDefault();
+                        return;
+                    }
+                    const addZoneTask = e.target.closest('.add-zone-task');
+                    if (addZoneTask) {
+                        const zone = addZoneTask.dataset.zone;
+                        if (zone) {
+                            const newTask = prompt('Введите новую задачу для зоны "' + zone + '":');
+                            if (newTask && newTask.trim()) {
+                                if (!state.zones[zone]) state.zones[zone] = [];
+                                state.zones[zone].push(newTask.trim());
+                                if (!state.completed[zone]) state.completed[zone] = {};
+                                state.completed[zone][newTask.trim()] = false;
+                                saveState();
+                                render();
+                            }
+                        }
+                        e.preventDefault();
+                        return;
+                    }
+                });
+            }
+
+            function generatePDFAndSaveHistory() {
+                const date = state.date || 'дата не указана';
+                const time = state.time || '';
+                const client = state.client || 'не указан';
+                const total = updateTotalAndProgress().total;
+
+                const tasksSnapshot = {};
+                for (const zone of Object.keys(state.zones)) {
+                    tasksSnapshot[zone] = {};
+                    for (const task of state.zones[zone]) {
+                        tasksSnapshot[zone][task] = state.completed[zone] && state.completed[zone][task] ? true : false;
+                    }
+                }
+
+                const historyEntry = {
+                    date: date,
+                    time: time,
+                    client: client,
+                    tasks: tasksSnapshot,
+                    total: total
+                };
+                state.history.push(historyEntry);
+                saveState();
+
+                const docDefinition = {
+                    content: [
+                        { text: '🧹 Отчёт об уборке', style: 'header' },
+                        { text: `📅 ${date}  ⏰ ${time}`, style: 'subheader' },
+                        { text: `👤 Клиент: ${client}`, style: 'subheader' },
+                        { text: '\n📋 Выполненные задачи:\n', style: 'sectionHeader' },
+                        ...generateTaskTables(tasksSnapshot),
+                        { text: `\n✅ Итого выполнено: ${countDone(tasksSnapshot)} из ${countTotal(tasksSnapshot)} задач`, style: 'result' },
+                        { text: `💰 Сумма к оплате: ${total} ₽`, style: 'resultBig' },
+                        { text: `\n🏷️ Уборка #${state.history.length}`, style: 'footer' }
+                    ],
+                    styles: {
+                        header: { fontSize: 24, bold: true, alignment: 'center', margin: [0,0,0,12] },
+                        subheader: { fontSize: 13, margin: [0,4,0,4] },
+                        sectionHeader: { fontSize: 14, bold: true, margin: [0,12,0,6] },
+                        result: { fontSize: 14, bold: true, margin: [0,8,0,4] },
+                        resultBig: { fontSize: 18, bold: true, color: '#007aff', margin: [0,4,0,12] },
+                        footer: { fontSize: 10, italics: true, alignment: 'right', margin: [0,20,0,0] },
+                        tableHeader: { bold: true, fontSize: 12, fillColor: '#e9ecf3' }
+                    }
+                };
+
+                pdfMake.createPdf(docDefinition).download(`уборка_${date.replace(/-/g,'')}_${time.replace(/:/g,'')}.pdf`);
+                render();
+            }
+
+            function countTotal(tasksSnapshot) {
+                let total = 0;
+                for (const zone of Object.keys(tasksSnapshot)) total += Object.keys(tasksSnapshot[zone]).length;
+                return total;
+            }
+            function countDone(tasksSnapshot) {
+                let done = 0;
+                for (const zone of Object.keys(tasksSnapshot)) {
+                    for (const task of Object.keys(tasksSnapshot[zone])) {
+                        if (tasksSnapshot[zone][task]) done++;
+                    }
+                }
+                return done;
+            }
+            function generateTaskTables(tasksSnapshot) {
+                const tables = [];
+                for (const zone of Object.keys(tasksSnapshot)) {
+                    const tasks = tasksSnapshot[zone];
+                    const taskList = Object.keys(tasks);
+                    if (taskList.length === 0) continue;
+                    const body = [
+                        [{ text: 'Задача', style: 'tableHeader' }, { text: 'Статус', style: 'tableHeader' }]
+                    ];
+                    for (const task of taskList) {
+                        const done = tasks[task];
+                        body.push([
+                            { text: task, fontSize: 11 },
+                            { text: done ? '✅ Выполнено' : '❌ Не выполнено', color: done ? 'green' : 'gray', fontSize: 11 }
+                        ]);
+                    }
+                    tables.push({ text: `\n${zone}`, style: 'sectionHeader' });
+                    tables.push({
+                        table: { headerRows: 1, widths: ['*', 'auto'], body: body },
+                        layout: 'lightHorizontalLines',
+                        margin: [0,4,0,10]
+                    });
+                }
+                return tables;
+            }
+
+            function init() {
+                loadState();
+                render();
+                setupEventListeners();
+
+                document.getElementById('cleaningDate').addEventListener('change', function() {
+                    state.date = this.value;
+                    saveState();
+                });
+                document.getElementById('cleaningTime').addEventListener('change', function() {
+                    state.time = this.value;
+                    saveState();
+                });
+                document.getElementById('clientName').addEventListener('input', function() {
+                    state.client = this.value;
+                    saveState();
+                });
+
+                document.getElementById('newCleanBtn').addEventListener('click', function() {
+                    if (!confirm('Начать новую уборку? Все галочки сбросятся, дата обновится.')) return;
+                    for (const zone of Object.keys(state.zones)) {
+                        for (const task of state.zones[zone]) {
+                            state.completed[zone][task] = false;
+                        }
+                    }
+                    const now = new Date();
+                    state.date = now.toISOString().split('T')[0];
+                    state.time = now.toTimeString().slice(0,5);
+                    saveState();
+                    render();
+                });
+
+                document.getElementById('resetChecklistBtn').addEventListener('click', function() {
+                    if (!confirm('Сбросить все галочки?')) return;
+                    for (const zone of Object.keys(state.zones)) {
+                        for (const task of state.zones[zone]) {
+                            state.completed[zone][task] = false;
+                        }
+                    }
+                    saveState();
+                    render();
+                });
+
+                document.getElementById('pdfBtn').addEventListener('click', function() {
+                    generatePDFAndSaveHistory();
+                });
+
+                document.getElementById('clearHistoryBtn').addEventListener('click', function() {
+                    if (confirm('Удалить всю историю уборок?')) {
+                        state.history = [];
+                        saveState();
+                        render();
+                    }
+                });
+
+                document.querySelectorAll('.tabs button').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        const tabId = this.dataset.tab;
+                        document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                        document.getElementById(tabId).classList.add('active');
+                    });
+                });
+
+                if (!state.date) {
+                    const now = new Date();
+                    state.date = now.toISOString().split('T')[0];
+                    state.time = now.toTimeString().slice(0,5);
+                    saveState();
+                    render();
+                }
+            }
+
+            init();
+        })();
+    </script>
+
+</body>
+</html>
